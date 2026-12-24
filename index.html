@@ -12141,12 +12141,16 @@ function showLoginScreen(){
         <div style="font-family:'Space Mono','Noto Serif TC',serif;font-size:28px;font-weight:900;color:#2b2016;letter-spacing:0.04em;margin-bottom:6px">平 安 家 園</div>
         <div style="font-size:13px;color:#7a6650;letter-spacing:0.2em;text-transform:uppercase">活 動 物 品 手 帳</div>
       </div>
-      <form id="loginForm" autocomplete="on" onsubmit="doLogin(event);return false;" style="padding:20px;border-top:1px solid #d8c49a">
-        <input id="loginUser" name="username" type="text" autocomplete="username" value="${last}" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <iframe name="pahomeLoginFrame" title="" tabindex="-1" aria-hidden="true" style="display:none"></iframe>
+      <form id="loginForm" method="post" action="about:blank" target="pahomeLoginFrame" autocomplete="on" onsubmit="doLogin(event);return false;" style="padding:20px;border-top:1px solid #d8c49a">
         <div style="margin-bottom:14px">
           <label style="font-size:14px;color:#7a6650;letter-spacing:0.08em;display:block;margin-bottom:8px">使 用 者（點選自己的名字）</label>
           <input type="hidden" id="loginName" value="${last}">
           <div id="loginPills" style="display:flex;flex-wrap:wrap;gap:8px">${pills}</div>
+        </div>
+        <div style="margin-bottom:14px">
+          <label style="font-size:14px;color:#7a6650;letter-spacing:0.08em;display:block;margin-bottom:5px">帳 號（點上方名字自動帶入）</label>
+          <input id="loginUser" name="username" type="text" autocomplete="username" value="${last}" placeholder="請先點選上方的名字" tabindex="-1" oninput="if(USERS.some(u=>u.nm===this.value))pickLoginName(this.value)" style="width:100%;padding:9px 10px;border:1px solid #d8c49a;background:#efe4c8;font-size:16px;color:#2b2016;pointer-events:none">
         </div>
         <div style="margin-bottom:14px">
           <label style="font-size:14px;color:#7a6650;letter-spacing:0.08em;display:block;margin-bottom:5px">密 碼</label>
@@ -12172,6 +12176,15 @@ function showLoginScreen(){
     </div>`;
   document.body.appendChild(overlay);
   updateLoginPills();
+  if(localStorage.getItem('pahome_keep')!=='0'&&window.PasswordCredential&&navigator.credentials&&navigator.credentials.get){
+    navigator.credentials.get({password:true,mediation:'optional'}).then(c=>{
+      if(!c||c.type!=='password')return;
+      const u=USERS.find(x=>x.nm===c.id);
+      if(!u||_loginMode!=='login')return;
+      pickLoginName(u.nm);
+      const pw=document.getElementById('loginPwd'); if(pw&&!pw.value)pw.value=c.password;
+    }).catch(()=>{});
+  }
   setTimeout(()=>{
     const n=document.getElementById('loginName');
     if(n&&n.value)document.getElementById('loginPwd')?.focus();
@@ -12241,11 +12254,13 @@ async function doLogin(ev){
       throw e;
     }
     // 讓手機／瀏覽器的密碼管理員記住（支援的瀏覽器才會生效）
-    try{if(window.PasswordCredential&&navigator.credentials)await navigator.credentials.store(new PasswordCredential({id:u.nm,password:pwd,name:u.nm}));}catch(_){}
+    if(keep){try{if(window.PasswordCredential&&navigator.credentials)await navigator.credentials.store(new PasswordCredential({id:u.nm,password:pwd,name:u.nm}));}catch(_){}}
     localStorage.setItem('pahome_keep',keep?'1':'0');
     localStorage.setItem('pahome_lastname',prof.nm);
     localStorage.setItem('pahome_session_start',String(Date.now()));
     _curUser={nm:prof.nm,role:prof.role};
+    try{g('loginForm').submit();}catch(_){}
+    await new Promise(r=>setTimeout(r,450));
     g('loginOverlay').remove();
     updateUserBadge();
     // 未勾選「保持登入」時，沿用 30 分鐘自動登出（設計師不受限）
@@ -12270,7 +12285,8 @@ async function doLogin(ev){
 
 function doLogout(){
   clearAutoLogout();
-  if(!confirm('確定要登出嗎？'))return;
+  if(!confirm('確定要登出嗎？\n\n登出後下次需要重新登入。自己的手機或電腦不必登出，直接關閉頁面即可，下次打開還是登入狀態。'))return;
+  if(localStorage.getItem('pahome_keep')==='0'){try{navigator.credentials&&navigator.credentials.preventSilentAccess&&navigator.credentials.preventSilentAccess();}catch(_){}}
   const finish=()=>{
     _curUser=null;
     localStorage.removeItem('pahome_session_start');
