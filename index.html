@@ -12129,13 +12129,13 @@ function showLoginScreen(){
   if(document.getElementById('loginOverlay'))return;
   const overlay=document.createElement('div');
   overlay.id='loginOverlay';
-  overlay.style.cssText='position:fixed;inset:0;background:#1a140d;z-index:9500;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto';
+  overlay.style.cssText='position:fixed;inset:0;background:#1a140d;z-index:9500;display:flex;padding:20px;overflow:auto';
   const last=localStorage.getItem('pahome_lastname')||'';
   const keepOn=localStorage.getItem('pahome_keep')!=='0';
-  const opts=USERS.map(u=>'<option value="'+u.nm+'"'+(u.nm===last?' selected':'')+'>'+u.nm+'</option>').join('');
+  const pills=USERS.map(u=>'<button type="button" class="lpill" data-nm="'+u.nm+'" onclick="pickLoginName(this.dataset.nm)" style="min-height:40px;padding:6px 12px;border:1px solid #b39c6e;background:#f8f0dc;color:#2b2016;font-size:15px;font-family:inherit;letter-spacing:0.04em;cursor:pointer;border-radius:999px">'+u.nm+'</button>').join('');
   const inpStyle='width:100%;padding:9px 10px;border:1px solid #b39c6e;background:#f8f0dc;font-size:16px;color:#2b2016;letter-spacing:0.2em';
   overlay.innerHTML=`
-    <div style="background:#f3ead9;border-top:5px solid #2b2016;box-shadow:0 3px 0 -1px #9c7a3c,0 18px 50px rgba(0,0,0,0.4);width:100%;max-width:320px;position:relative">
+    <div style="background:#f3ead9;border-top:5px solid #2b2016;box-shadow:0 3px 0 -1px #9c7a3c,0 18px 50px rgba(0,0,0,0.4);width:100%;max-width:400px;margin:auto;position:relative">
       <div style="padding:28px 20px 16px;text-align:center">
         <div style="font-size:12px;color:#9c7a3c;letter-spacing:0.28em;text-transform:uppercase;margin-bottom:8px">多 元 關 懷 協 會</div>
         <div style="font-family:'Space Mono','Noto Serif TC',serif;font-size:28px;font-weight:900;color:#2b2016;letter-spacing:0.04em;margin-bottom:6px">平 安 家 園</div>
@@ -12144,11 +12144,9 @@ function showLoginScreen(){
       <form id="loginForm" autocomplete="on" onsubmit="doLogin(event);return false;" style="padding:20px;border-top:1px solid #d8c49a">
         <input id="loginUser" name="username" type="text" autocomplete="username" value="${last}" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
         <div style="margin-bottom:14px">
-          <label style="font-size:14px;color:#7a6650;letter-spacing:0.08em;display:block;margin-bottom:5px">使 用 者</label>
-          <select id="loginName" onchange="document.getElementById('loginUser').value=this.value" style="width:100%;padding:9px 10px;border:1px solid #b39c6e;background:#f8f0dc;font-size:15px;color:#2b2016">
-            <option value="">— 請選擇 —</option>
-            ${opts}
-          </select>
+          <label style="font-size:14px;color:#7a6650;letter-spacing:0.08em;display:block;margin-bottom:8px">使 用 者（點選自己的名字）</label>
+          <input type="hidden" id="loginName" value="${last}">
+          <div id="loginPills" style="display:flex;flex-wrap:wrap;gap:8px">${pills}</div>
         </div>
         <div style="margin-bottom:14px">
           <label style="font-size:14px;color:#7a6650;letter-spacing:0.08em;display:block;margin-bottom:5px">密 碼</label>
@@ -12173,10 +12171,28 @@ function showLoginScreen(){
       </div>
     </div>`;
   document.body.appendChild(overlay);
+  updateLoginPills();
   setTimeout(()=>{
     const n=document.getElementById('loginName');
-    if(n&&!n.value)n.focus(); else document.getElementById('loginPwd')?.focus();
+    if(n&&n.value)document.getElementById('loginPwd')?.focus();
   },100);
+}
+function updateLoginPills(){
+  const cur=(document.getElementById('loginName')||{}).value||'';
+  document.querySelectorAll('#loginPills .lpill').forEach(b=>{
+    const on=b.dataset.nm===cur;
+    b.style.background=on?'#2b2016':'#f8f0dc';
+    b.style.color=on?'#f3ead9':'#2b2016';
+    b.style.borderColor=on?'#2b2016':'#b39c6e';
+    b.style.fontWeight=on?'700':'400';
+  });
+}
+function pickLoginName(nm){
+  document.getElementById('loginName').value=nm;
+  const u=document.getElementById('loginUser'); if(u)u.value=nm;
+  updateLoginPills();
+  document.getElementById('loginErr').style.display='none';
+  document.getElementById('loginPwd')?.focus();
 }
 
 async function doLogin(ev){
