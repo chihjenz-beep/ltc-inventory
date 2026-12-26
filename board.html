@@ -224,7 +224,7 @@ function norm(raw){
 const sig=it=>[it.nm,it.cat,it.con,it.qty,it.u,it.loc].join('|');
 
 /* ───────── 狀態 ───────── */
-const items=new Map(), rows=new Map(), flashUntil=new Map();
+const items=new Map(), rows=new Map(), flashUntil=new Map(), seqOf=new Map();
 let ready=false, mode='table', q='', catSel='', catSig='';
 let pauseUntil=0;
 
@@ -239,7 +239,7 @@ function visible(it){
   return true;
 }
 function fillRow(tr,it){
-  tr.innerHTML='<td class="no">'+it.id+'</td><td class="nm">'+esc(it.nm)+'</td><td>'+esc(it.cat)+'</td>'+
+  tr.innerHTML='<td class="no" title="內部編號 '+it.id+'">'+(seqOf.get(it.id)||it.id)+'</td><td class="nm">'+esc(it.nm)+'</td><td>'+esc(it.cat)+'</td>'+
     '<td><span class="nat '+(it.con?'con':'non')+'">'+(it.con?'消耗品':'非消耗品')+'</span></td>'+
     '<td class="qty'+(it.qty<=0?' zero':'')+'">'+fmtNum(it.qty)+'</td><td>'+esc(it.u)+'</td><td class="loc">'+esc(it.loc)+'</td>';
   const fu=flashUntil.get(it.id);
@@ -258,7 +258,9 @@ function refreshCats(){
 }
 function render(){
   refreshCats();
-  const list=[...items.values()].sort((a,b)=>a.id-b.id).filter(visible);
+  const all=[...items.values()].sort((a,b)=>a.id-b.id);
+  seqOf.clear();all.forEach((it,i)=>seqOf.set(it.id,i+1));
+  const list=all.filter(visible);
   const tb=$('tbody');
   tb.innerHTML='';rows.clear();
   const frag=document.createDocumentFragment();
