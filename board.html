@@ -438,8 +438,10 @@ auth.onAuthStateChanged(async u=>{
     $('login').hidden=true;
     start();
   }catch(e){
+    const uid=u.uid;
+    const why=(e&&e.message==='NOPROFILE')?'資料庫裡找不到 users/'+uid:'資料庫拒絕讀取（規則可能還沒更新）';
     await auth.signOut().catch(()=>{});
-    $('loginErr').textContent='這個帳號還沒有開通看板權限，請聯繫管理員';
+    $('loginErr').textContent='這個帳號還沒有開通看板權限，請聯繫管理員。（'+why+'）';
     showLogin();
   }
 });
