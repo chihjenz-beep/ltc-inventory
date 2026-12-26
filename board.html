@@ -81,7 +81,6 @@ tr.flash td.qty{animation:flashrow 9s ease-out,pop .9s ease-out 2}
 /* ───── 底部 ───── */
 .foot{flex:none;display:flex;justify-content:space-between;gap:1rem;padding:.35rem 1.4rem;font-size:.78rem;color:var(--soft);background:var(--paper);border-top:1px solid var(--rule)}
 .foot a{color:var(--brass);cursor:pointer;text-decoration:underline}
-html[data-mode="tv"] .foot a{display:none}
 .banner{flex:none;display:none;background:var(--seal);color:#fff;padding:.5rem 1.4rem;font-size:.95rem}
 
 /* ───── 登入 ───── */
@@ -319,7 +318,7 @@ function pushRecent(text,isNew){
 setInterval(()=>{const n=Math.min(recent.length,5);if(n>1){tkIdx=(tkIdx+1)%n;showTicker(false);}},TICKER_ROTATE_MS);
 
 /* ───────── 即時資料 ───────── */
-let started=false;
+let started=false, pendingKey=null;
 function showBanner(msg){const b=$('banner');b.textContent=msg;b.style.display='block';}
 function start(){
   if(started)return;started=true;
@@ -433,7 +432,18 @@ $('loginForm').addEventListener('submit',async ev=>{
 });
 $('logout').addEventListener('click',()=>{if(confirm('確定要登出看板嗎？登出後需要重新輸入看板密碼。'))auth.signOut().then(()=>location.reload());});
 auth.onAuthStateChanged(async u=>{
-  if(!u){showLogin();return;}
+  if(!u){
+    if(pendingKey){
+      const k=pendingKey;pendingKey=null;
+      try{
+        await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+        await auth.signInWithEmailAndPassword(BOARD_EMAIL,k);
+        return;                       // 登入成功後會再觸發一次，進入下面的流程
+      }catch(e){$('loginErr').textContent='連結裡的密碼不正確或已失效，請向管理員索取新的連結，或在下方手動輸入密碼。';}
+    }
+    showLogin();return;
+  }
+  pendingKey=null;
   try{
     const prof=(await db.ref('users/'+u.uid).once('value')).val();
     if(!prof)throw new Error('NOPROFILE');
@@ -450,11 +460,13 @@ auth.onAuthStateChanged(async u=>{
 
 /* ───────── 啟動 ───────── */
 (function init(){
-  const h=location.hash.replace('#','');
-  let m='table';
-  if(h==='tv'||h==='table')m=h;
-  else{try{m=localStorage.getItem('board_mode')==='tv'?'tv':'table';}catch(e){}}
-  setMode(m);
+  let m=null;
+  location.hash.replace(/^#/,'').split('&').filter(Boolean).forEach(t=>{
+    if(t==='tv'||t==='table')m=t;
+    else if(t.indexOf('k=')===0){try{pendingKey=decodeURIComponent(t.slice(2));}catch(e){pendingKey=t.slice(2);}}
+  });
+  if(!m){try{m=localStorage.getItem('board_mode')==='tv'?'tv':'table';}catch(e){m='table';}}
+  setMode(m);                       // 同時把網址列上的密碼清掉，只留 #tv 或 #table
 })();
 })();
 </script>
