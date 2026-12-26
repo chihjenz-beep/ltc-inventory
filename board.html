@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-mode="table">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>品項數量即時布告欄｜平安家園</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f3ead9;--page:#fbf6e8;--ink:#2b2016;--soft:#6f5b45;--brass:#9c7a3c;--oxblood:#6b1f2a;--seal:#8f2a36;--rule:#b9a678;--rule2:#dccfa8;--head:#ece2c8;--desk:#1a140d}
+html{font-size:16px}
+html[data-mode="tv"]{font-size:calc(11px + .8vw)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--page);color:var(--ink);font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.serif{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}
+
+/* ───── 抬頭 ───── */
+.top{flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.8rem 1.4rem .7rem;border-top:.4rem solid var(--oxblood);background:var(--paper);border-bottom:2px solid var(--ink)}
+.org{margin:0;font-size:.8rem;letter-spacing:.28em;color:var(--brass)}
+h1{margin:.1rem 0 0;font-family:"Noto Serif TC","Songti TC",serif;font-size:2rem;font-weight:900;letter-spacing:.14em;line-height:1.25}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:.4rem}
+.status{display:flex;align-items:center;gap:.9rem;font-size:.85rem;color:var(--soft);flex-wrap:wrap;justify-content:flex-end}
+.pill{display:inline-flex;align-items:center;gap:.35rem;padding:.1rem .65rem;border:1px solid var(--rule);border-radius:999px;background:var(--page);font-weight:500;color:var(--ink)}
+.dot{width:.6rem;height:.6rem;border-radius:50%;background:#aaa}
+.pill.on .dot{background:#2a8a5e;box-shadow:0 0 0 0 rgba(42,138,94,.6);animation:pulse 2s infinite}
+.pill.off .dot{background:var(--seal)}
+@keyframes pulse{70%{box-shadow:0 0 0 .5rem rgba(42,138,94,0)}100%{box-shadow:0 0 0 0 rgba(42,138,94,0)}}
+.modes{display:flex;gap:.4rem}
+.modes button{font:inherit;font-size:.9rem;padding:.25rem .9rem;border:1px solid var(--ink);background:var(--page);color:var(--ink);cursor:pointer;letter-spacing:.12em}
+.modes button.act{background:var(--ink);color:var(--paper)}
+#clock{font-variant-numeric:tabular-nums}
+
+/* ───── 最近異動 ───── */
+.ticker{flex:none;display:flex;align-items:center;gap:1rem;padding:.55rem 1.4rem;background:var(--ink);color:var(--paper);min-height:3rem;transition:background .4s}
+.ticker .lab{flex:none;font-size:.8rem;letter-spacing:.25em;color:#d9b970;border:1px solid #d9b970;padding:.05rem .6rem}
+.ticker .txt{flex:1;font-size:1.25rem;font-weight:700;letter-spacing:.04em;line-height:1.4}
+.ticker .txt.swap{animation:swap .5s ease-out}
+.ticker .meta{flex:none;font-size:.8rem;color:#bba984}
+.ticker.new{background:var(--seal);animation:tkpulse 1.2s ease-in-out 4}
+.ticker.new .lab{color:#fff;border-color:#fff}
+@keyframes swap{from{opacity:0;transform:translateY(.5rem)}to{opacity:1;transform:none}}
+@keyframes tkpulse{50%{background:#b13a48}}
+
+/* ───── 搜尋列 ───── */
+.tools{flex:none;display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;padding:.6rem 1.4rem;background:var(--paper);border-bottom:1px solid var(--rule)}
+.tools input,.tools select{font:inherit;font-size:.95rem;padding:.4rem .6rem;border:1px solid var(--rule);background:var(--page);color:var(--ink);min-width:0}
+.tools input{flex:1;max-width:22rem}
+.tools .cnt{margin-left:auto;font-size:.9rem;color:var(--soft)}
+html[data-mode="tv"] .tools{display:none}
+
+/* ───── 表格 ───── */
+.board{flex:1;overflow:auto;position:relative;-webkit-overflow-scrolling:touch}
+html[data-mode="tv"] .board{scrollbar-width:none}
+html[data-mode="tv"] .board::-webkit-scrollbar{display:none}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+thead th{position:sticky;top:0;z-index:2;background:var(--head);border:1px solid var(--rule);border-top:0;padding:.55rem .6rem;font-size:.95rem;font-weight:700;text-align:left;letter-spacing:.1em;box-shadow:0 2px 0 var(--oxblood)}
+td{padding:.5rem .6rem;border-bottom:1px solid var(--rule2);vertical-align:middle;font-size:1rem;line-height:1.45;overflow-wrap:anywhere}
+tbody tr:nth-child(even) td{background:rgba(236,226,200,.38)}
+td.no{color:var(--soft);font-variant-numeric:tabular-nums;text-align:center}
+td.nm{font-weight:700}
+td.qty{text-align:right;font-size:1.3em;font-weight:900;font-variant-numeric:tabular-nums;padding-right:1.1rem}
+td.qty.zero{color:var(--seal)}
+td.loc{color:var(--soft)}
+th.c,td.c{text-align:center}
+.nat{display:inline-block;padding:0 .5rem;font-size:.85em;border:1px solid var(--rule);white-space:nowrap}
+.nat.con{border-color:var(--brass);color:#6b4e1c;background:#f6ecd0}
+.nat.non{color:var(--soft)}
+col.c1{width:5%}col.c2{width:27%}col.c3{width:16%}col.c4{width:10%}col.c5{width:10%}col.c6{width:6%}col.c7{width:26%}
+.empty{padding:3rem;text-align:center;color:var(--soft);font-size:1.1rem}
+
+/* 異動閃色 */
+tr.flash td{animation:flashrow 9s ease-out}
+tr.flash td:first-child{box-shadow:inset .45rem 0 0 var(--seal)}
+@keyframes flashrow{0%,10%{background:#ffd54a}35%{background:#ffe9a0}100%{background:transparent}}
+tr.flash td.qty{animation:flashrow 9s ease-out,pop .9s ease-out 2}
+@keyframes pop{40%{transform:scale(1.25)}}
+
+/* ───── 底部 ───── */
+.foot{flex:none;display:flex;justify-content:space-between;gap:1rem;padding:.35rem 1.4rem;font-size:.78rem;color:var(--soft);background:var(--paper);border-top:1px solid var(--rule)}
+.foot a{color:var(--brass);cursor:pointer;text-decoration:underline}
+html[data-mode="tv"] .foot a{display:none}
+.banner{flex:none;display:none;background:var(--seal);color:#fff;padding:.5rem 1.4rem;font-size:.95rem}
+
+/* ───── 登入 ───── */
+.login{position:fixed;inset:0;z-index:50;background:var(--desk);display:flex;padding:1.2rem;overflow:auto}
+.login[hidden]{display:none}
+.card{margin:auto;width:100%;max-width:23rem;background:var(--paper);border-top:.35rem solid var(--ink);box-shadow:0 .2rem 0 -.05rem var(--brass),0 1.2rem 3rem rgba(0,0,0,.5);padding:1.6rem 1.5rem}
+.card h2{margin:.2rem 0 .2rem;font-family:"Noto Serif TC",serif;font-size:1.5rem;letter-spacing:.1em;text-align:center}
+.card p.s{margin:0 0 1.2rem;text-align:center;font-size:.85rem;color:var(--soft);letter-spacing:.12em}
+.card label{display:block;font-size:.85rem;color:var(--soft);letter-spacing:.08em;margin:.7rem 0 .3rem}
+.card input{width:100%;font:inherit;font-size:1.05rem;padding:.55rem .65rem;border:1px solid var(--rule);background:var(--page);color:var(--ink)}
+.card input[readonly]{background:#efe4c8;color:var(--soft)}
+.card button{width:100%;margin-top:1.1rem;font:inherit;font-size:1.05rem;letter-spacing:.2em;padding:.6rem;border:0;background:var(--ink);color:var(--paper);cursor:pointer}
+.card button:disabled{opacity:.6}
+.err{min-height:1.4rem;margin-top:.7rem;color:var(--seal);font-size:.9rem;text-align:center;line-height:1.5}
+
+@media (max-width:760px){
+  h1{font-size:1.45rem}
+  .right{align-items:flex-start;width:100%}.status{justify-content:flex-start}
+  .ticker .txt{font-size:1rem}.ticker .meta{display:none}
+  td,thead th{padding:.4rem .35rem;font-size:.85rem}td.qty{padding-right:.5rem}
+  col.c3{width:0}th:nth-child(3),td:nth-child(3){display:none}
+}
+@media (prefers-reduced-motion:reduce){tr.flash td,.ticker.new,.pill.on .dot{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div>
+    <p class="org">嘉義縣平安家園多元關懷協會・活動物品手帳</p>
+    <h1>品項數量即時布告欄</h1>
+  </div>
+  <div class="right">
+    <div class="status">
+      <span id="conn" class="pill off"><span class="dot"></span><span id="connTxt">連線中…</span></span>
+      <span id="clock"></span>
+      <span>共 <b id="total">0</b> 項</span>
+    </div>
+    <div class="modes">
+      <button type="button" data-mode="table">表格</button>
+      <button type="button" data-mode="tv">輪播</button>
+      <button type="button" id="fs">全螢幕</button>
+    </div>
+  </div>
+</header>
+
+<div id="banner" class="banner"></div>
+
+<section class="ticker" id="ticker" aria-live="polite">
+  <span class="lab">最近異動</span>
+  <span class="txt" id="tkText">等待異動…</span>
+  <span class="meta" id="tkMeta"></span>
+</section>
+
+<section class="tools">
+  <input id="q" type="search" placeholder="搜尋品項、類別或位置">
+  <select id="cat"><option value="">全部類別</option></select>
+  <span class="cnt">顯示 <b id="shown">0</b> / <b id="total2">0</b> 項</span>
+</section>
+
+<main class="board" id="scroller">
+  <table>
+    <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"><col class="c7"></colgroup>
+    <thead><tr><th class="c">序</th><th>品項</th><th>類別</th><th>性質</th><th style="text-align:right;padding-right:1.1rem">系統數量</th><th>單位</th><th>儲存位置</th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div id="empty" class="empty" hidden>沒有符合的品項</div>
+</main>
+
+<footer class="foot">
+  <span>資料即時同步自「活動物品手帳」，僅供查看</span>
+  <a id="logout">登出看板</a>
+</footer>
+
+<div class="login" id="login" hidden>
+  <form class="card" id="loginForm" autocomplete="on">
+    <h2>品項數量即時布告欄</h2>
+    <p class="s">平安家園・活動物品手帳</p>
+    <label>帳號</label>
+    <input type="text" name="username" autocomplete="username" value="看板" readonly>
+    <label>密碼</label>
+    <input type="password" id="pwd" name="password" autocomplete="current-password" placeholder="請輸入看板密碼" required>
+    <div class="err" id="loginErr"></div>
+    <button type="submit" id="loginBtn">登 入</button>
+  </form>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+(function(){
+'use strict';
+/* ───────── 設定 ───────── */
+const BOARD_EMAIL='board@pahome-inv.example.com';   // 看板專用唯讀帳號（在 Firebase 後台建立）
+const FLASH_MS=9000;                                  // 異動列閃色秒數
+const TICKER_ROTATE_MS=6000;                          // 最近異動輪流顯示間隔
+const TV_SPEED=46;                                    // 輪播捲動速度（像素／秒，會依字級放大）
+const firebaseConfig={
+  apiKey: "AIzaSyAHrl-M0vMTWr_548dC4Rmu5mQdzGYaS9Y",
+  authDomain: "inventory-eeaeb.firebaseapp.com",
+  databaseURL: "https://inventory-eeaeb-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "inventory-eeaeb",
+  storageBucket: "inventory-eeaeb.firebasestorage.app",
+  messagingSenderId: "1040383024327",
+  appId: "1:1040383024327:web:34b1956e03a86b3d4332e2"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(), db=firebase.database();
+const $=id=>document.getElementById(id);
+const loadedAt=Date.now();
+
+/* ───────── 小工具 ───────── */
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isTrue=v=>v===true||v==='true'||v==='TRUE'||v===1||v==='1';
+const fmtNum=n=>{const x=Math.round(Number(n)*100)/100;return Number.isFinite(x)?String(x):'0';};
+const pad=n=>String(n).padStart(2,'0');
+function normLoc(loc){
+  if(!loc)return{r:'',k:'',lv:''};
+  if(typeof loc==='string'){
+    const t=loc.trim();
+    if(!t||t==='—'||t==='尚未設定')return{r:'',k:'',lv:''};
+    if(t[0]==='{'&&t[t.length-1]==='}'){try{const p=JSON.parse(t);if(p&&typeof p==='object')return normLoc(p);}catch(e){}}
+    const parts=t.split(/\s*›\s*|\s*>\s*|\s*\/\s*/).map(v=>v.trim());
+    return{r:parts[0]||'',k:parts[1]||'',lv:parts[2]||''};
+  }
+  return{r:String(loc.r!=null?loc.r:(loc.room!=null?loc.room:'')).trim(),
+         k:String(loc.k!=null?loc.k:(loc.rack!=null?loc.rack:'')).trim(),
+         lv:String(loc.lv!=null?loc.lv:(loc.level!=null?loc.level:'')).trim()};
+}
+function locText(loc){const l=normLoc(loc);return(!l.r&&!l.k&&!l.lv)?'—':[l.r,l.k,l.lv].filter(Boolean).join(' › ');}
+function norm(raw){
+  if(!raw||typeof raw!=='object')return null;
+  const id=Number(raw.id);
+  if(!Number.isFinite(id)||!raw.nm)return null;
+  return{id:id,nm:String(raw.nm),cat:String(raw.cat||'未分類'),con:isTrue(raw.con),
+         u:String(raw.u||'個'),qty:Number(raw.qty)||0,loc:locText(raw.loc!==undefined?raw.loc:raw.location)};
+}
+const sig=it=>[it.nm,it.cat,it.con,it.qty,it.u,it.loc].join('|');
+
+/* ───────── 狀態 ───────── */
+const items=new Map(), rows=new Map(), flashUntil=new Map();
+let ready=false, mode='table', q='', catSel='', catSig='';
+let pauseUntil=0;
+
+/* ───────── 表格 ───────── */
+function visible(it){
+  if(mode==='tv')return true;
+  if(catSel&&it.cat!==catSel)return false;
+  if(q){
+    const hay=(it.nm+' '+it.cat+' '+it.loc+' '+(it.con?'消耗品':'非消耗品')).toLowerCase();
+    if(hay.indexOf(q)<0)return false;
+  }
+  return true;
+}
+function fillRow(tr,it){
+  tr.innerHTML='<td class="no">'+it.id+'</td><td class="nm">'+esc(it.nm)+'</td><td>'+esc(it.cat)+'</td>'+
+    '<td><span class="nat '+(it.con?'con':'non')+'">'+(it.con?'消耗品':'非消耗品')+'</span></td>'+
+    '<td class="qty'+(it.qty<=0?' zero':'')+'">'+fmtNum(it.qty)+'</td><td>'+esc(it.u)+'</td><td class="loc">'+esc(it.loc)+'</td>';
+  const fu=flashUntil.get(it.id);
+  if(fu&&Date.now()<fu)tr.classList.add('flash');
+}
+function refreshCats(){
+  const order=[],count={};
+  [...items.values()].sort((a,b)=>a.id-b.id).forEach(it=>{if(!(it.cat in count)){count[it.cat]=0;order.push(it.cat);}count[it.cat]++;});
+  const s=order.map(c=>c+':'+count[c]).join('|');
+  if(s===catSig)return;
+  catSig=s;
+  const sel=$('cat');
+  sel.innerHTML='<option value="">全部類別（'+items.size+'）</option>'+order.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'（'+count[c]+'）</option>').join('');
+  if(catSel&&!(catSel in count))catSel='';
+  sel.value=catSel;
+}
+function render(){
+  refreshCats();
+  const list=[...items.values()].sort((a,b)=>a.id-b.id).filter(visible);
+  const tb=$('tbody');
+  tb.innerHTML='';rows.clear();
+  const frag=document.createDocumentFragment();
+  list.forEach(it=>{const tr=document.createElement('tr');tr.dataset.id=it.id;fillRow(tr,it);rows.set(it.id,tr);frag.appendChild(tr);});
+  tb.appendChild(frag);
+  $('shown').textContent=list.length;
+  $('total').textContent=items.size;$('total2').textContent=items.size;
+  $('empty').hidden=list.length>0||!ready;
+}
+function flash(id){
+  flashUntil.set(id,Date.now()+FLASH_MS);
+  const tr=rows.get(id);
+  if(tr){
+    tr.classList.remove('flash');void tr.offsetWidth;tr.classList.add('flash');
+    setTimeout(()=>{const fu=flashUntil.get(id);if(!fu||Date.now()>=fu-50)tr.classList.remove('flash');},FLASH_MS+150);
+    if(mode==='tv')focusRow(tr);
+  }
+}
+function focusRow(tr){
+  pauseUntil=performance.now()+FLASH_MS+1500;
+  try{tr.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){tr.scrollIntoView();}
+}
+function touch(){$('banner').style.display='none';}
+
+/* ───────── 最近異動 ───────── */
+const recent=[];let tkIdx=0,newTimer=null;
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function fmtLog(l){
+  const person=l.user||l.operator||'';
+  const date=String(l.date||'');
+  const when=(date&&date!==todayStr()?date.slice(5)+' ':'')+(l.time||'');
+  const qty=Number(l.qty)>0?' ×'+fmtNum(l.qty):'';
+  let ba='';
+  if(l.before&&l.after){
+    const b=String(l.before),a=String(l.after);
+    ba=(/^數量/.test(b)&&/^數量/.test(a))?'（'+b.replace(/^數量\s*/,'')+' → '+a.replace(/^數量\s*/,'')+'）':'（'+b+' → '+a+'）';
+  }
+  return[when,person,l.type||'',(l.nm||'')+qty+ba].filter(Boolean).join('　');
+}
+function showTicker(isNew){
+  const n=Math.min(recent.length,5);
+  const el=$('tkText'),tk=$('ticker');
+  if(!n){el.textContent='尚無異動紀錄';$('tkMeta').textContent='';return;}
+  el.textContent=recent[tkIdx];
+  el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap');
+  $('tkMeta').textContent=(tkIdx+1)+'／'+n;
+  if(isNew){
+    tk.classList.remove('new');void tk.offsetWidth;tk.classList.add('new');
+    clearTimeout(newTimer);newTimer=setTimeout(()=>tk.classList.remove('new'),10000);
+  }
+}
+function pushRecent(text,isNew){
+  recent.unshift(text);if(recent.length>12)recent.pop();
+  tkIdx=0;showTicker(isNew);
+}
+setInterval(()=>{const n=Math.min(recent.length,5);if(n>1){tkIdx=(tkIdx+1)%n;showTicker(false);}},TICKER_ROTATE_MS);
+
+/* ───────── 即時資料 ───────── */
+let started=false;
+function showBanner(msg){const b=$('banner');b.textContent=msg;b.style.display='block';}
+function start(){
+  if(started)return;started=true;
+  db.ref('.info/connected').on('value',s=>{
+    const on=s.val()===true;
+    $('conn').className='pill '+(on?'on':'off');
+    $('connTxt').textContent=on?'即時連線中':'連線中斷，重新連線中…';
+  });
+  const onErr=e=>{console.warn(e);showBanner('讀取資料被拒絕：請確認看板帳號已開通，且資料庫規則是最新版本。');};
+
+  const inv=db.ref('inv');
+  inv.on('child_added',s=>{
+    const it=norm(s.val());if(!it)return;
+    items.set(it.id,it);
+    if(ready){touch();render();flash(it.id);}
+  },onErr);
+  inv.on('child_changed',s=>{
+    const it=norm(s.val());if(!it)return;
+    const old=items.get(it.id);
+    items.set(it.id,it);touch();
+    if(old&&sig(old)===sig(it))return;       // 只有照片等未顯示的欄位變動，不提示
+    const tr=rows.get(it.id);
+    if(old&&tr&&visible(it)&&old.cat===it.cat){fillRow(tr,it);$('total').textContent=items.size;}
+    else render();
+    flash(it.id);
+  },onErr);
+  inv.on('child_removed',s=>{
+    const id=Number(s.key);
+    if(items.delete(id)){touch();render();}
+  },onErr);
+  inv.once('value').then(()=>{ready=true;render();}).catch(onErr);
+
+  const logs=db.ref('logs').limitToLast(30);
+  let logsReady=false;
+  logs.on('child_added',s=>{
+    const l=s.val();
+    if(!l||l.type==='登入'||l.type==='登出')return;
+    pushRecent(fmtLog(l),logsReady);
+  },onErr);
+  db.ref('logs').limitToLast(30).once('value').then(()=>{logsReady=true;showTicker(false);}).catch(onErr);
+}
+
+/* ───────── 模式切換與輪播 ───────── */
+function setMode(m){
+  mode=(m==='tv')?'tv':'table';
+  document.documentElement.setAttribute('data-mode',mode);
+  document.querySelectorAll('.modes button[data-mode]').forEach(b=>b.classList.toggle('act',b.dataset.mode===mode));
+  try{localStorage.setItem('board_mode',mode);}catch(e){}
+  if(location.hash!=='#'+mode)history.replaceState(null,'','#'+mode);
+  if(ready)render();
+  const sc=$('scroller');sc.scrollTop=0;pos=0;phase='top';phaseUntil=performance.now()+2500;
+}
+document.querySelectorAll('.modes button[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+window.addEventListener('hashchange',()=>{const h=location.hash.replace('#','');if(h==='tv'||h==='table')setMode(h);});
+$('fs').addEventListener('click',()=>{
+  const d=document;
+  if(d.fullscreenElement){d.exitFullscreen&&d.exitFullscreen();}
+  else if(d.documentElement.requestFullscreen){d.documentElement.requestFullscreen().catch(()=>{});}
+});
+$('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render();});
+$('cat').addEventListener('change',e=>{catSel=e.target.value;render();});
+
+let pos=0,phase='top',phaseUntil=0,lastTs=0;
+['wheel','touchstart','mousedown','keydown'].forEach(ev=>$('scroller').addEventListener(ev,()=>{pauseUntil=performance.now()+20000;},{passive:true}));
+function tick(ts){
+  if(mode==='tv'){
+    const sc=$('scroller'),dt=Math.min(0.2,(ts-lastTs)/1000||0);
+    if(ts<pauseUntil){pos=sc.scrollTop;}
+    else{
+      const max=sc.scrollHeight-sc.clientHeight;
+      if(max<=2){pos=0;}
+      else if(phase==='top'){if(ts>=phaseUntil)phase='scroll';}
+      else if(phase==='scroll'){
+        const speed=TV_SPEED*(parseFloat(getComputedStyle(document.documentElement).fontSize)/16);
+        pos=Math.min(max,pos+speed*dt);sc.scrollTop=pos;
+        if(pos>=max-1){phase='end';phaseUntil=ts+4500;}
+      }
+      else if(phase==='end'){if(ts>=phaseUntil){sc.scrollTop=0;pos=0;phase='top';phaseUntil=ts+3000;}}
+    }
+  }
+  lastTs=ts;
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* ───────── 時鐘與每日重新整理 ───────── */
+const WD=['日','一','二','三','四','五','六'];
+function clock(){const d=new Date();$('clock').textContent=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'（'+WD[d.getDay()]+'）'+pad(d.getHours())+':'+pad(d.getMinutes());}
+clock();setInterval(clock,10000);
+// 電視長時間開著：每天凌晨 3:30 自動重新載入一次，確保取得最新版網頁
+setInterval(()=>{const d=new Date();if(d.getHours()===3&&d.getMinutes()===30&&Date.now()-loadedAt>3600000)location.reload();},30000);
+
+/* ───────── 登入 ───────── */
+function showLogin(){$('login').hidden=false;setTimeout(()=>{const p=$('pwd');if(p)p.focus();},50);}
+function authMsg(e){
+  const c=(e&&e.code)||'';
+  if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials'].indexOf(c)>=0)return'密碼錯誤，或看板帳號尚未建立';
+  if(c==='auth/too-many-requests')return'錯誤次數過多，請稍後再試';
+  if(c==='auth/network-request-failed')return'網路連線失敗，請檢查網路';
+  return'登入失敗（'+(c||'未知錯誤')+'）';
+}
+$('loginForm').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const err=$('loginErr'),btn=$('loginBtn');
+  err.textContent='';btn.disabled=true;btn.textContent='登入中…';
+  try{
+    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+    await auth.signInWithEmailAndPassword(BOARD_EMAIL,$('pwd').value);
+  }catch(e){err.textContent=authMsg(e);}
+  btn.disabled=false;btn.textContent='登 入';
+});
+$('logout').addEventListener('click',()=>{if(confirm('確定要登出看板嗎？登出後需要重新輸入看板密碼。'))auth.signOut().then(()=>location.reload());});
+auth.onAuthStateChanged(async u=>{
+  if(!u){showLogin();return;}
+  try{
+    const prof=(await db.ref('users/'+u.uid).once('value')).val();
+    if(!prof)throw new Error('NOPROFILE');
+    $('login').hidden=true;
+    start();
+  }catch(e){
+    await auth.signOut().catch(()=>{});
+    $('loginErr').textContent='這個帳號還沒有開通看板權限，請聯繫管理員';
+    showLogin();
+  }
+});
+
+/* ───────── 啟動 ───────── */
+(function init(){
+  const h=location.hash.replace('#','');
+  let m='table';
+  if(h==='tv'||h==='table')m=h;
+  else{try{m=localStorage.getItem('board_mode')==='tv'?'tv':'table';}catch(e){}}
+  setMode(m);
+})();
+})();
+</script>
+</body>
+</html>
