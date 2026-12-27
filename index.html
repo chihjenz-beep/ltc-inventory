@@ -12767,6 +12767,8 @@ function normalizeLog(row,key=''){
     after:String(raw.after??'')
   };
   if(Number.isFinite(iid)) normalized.iid=iid;
+  const bq=Number(raw.borrowQty);
+  if(raw.borrowQty!=null&&raw.borrowQty!==''&&Number.isFinite(bq)) normalized.borrowQty=bq;
   return normalized;
 }
 
@@ -13164,25 +13166,15 @@ function pgBorrow(){
   });
 }
 
-function doRet(id){
-  const b=brws.find(x=>x.id===id);if(!b)return;
-  const it=inv.find(i=>i.id===b.iid);
-  if(it&&isDecimalQtyItem(it)){
-    openReturnQtyModal(id);
-    return;
-  }
-  // 非精油品項維持原本「一鍵全數歸還」行為，不彈窗
-  b.ret=true;b.retD=tdy();
-  if(it)it.qty+=b.qty;
-  logs.push({type:'歸還',nm:b.nm,qty:b.qty,user:b.user,operator:currentOperator(),pur:b.pur||'歸還',due:b.due||'',loc:it?ls(it.loc):'',date:tdy(),time:ntm()});
-  gasSave();
-  pgBorrow();
-}
-// 精油品項允許「借用 A 數量、歸還 B 數量」（例如已使用消耗掉一部分），
-// 差額不會計回庫存；其餘品項不受影響，仍是借多少還多少。
+function doRet(id){ openReturnQtyModal(id); }
+// 歸還：任何品項都可輸入「實際歸還數量」（預設帶入借用數量）。
+// 實際歸還少於借用時，差額不會計回庫存；歸還數量與借用數量都會記在異動紀錄。
+// 精油類可輸入到小數點後 1 位，其餘品項只能輸入整數。
 function openReturnQtyModal(id){
-  const b=brws.find(x=>x.id===id);if(!b)return;
+  const b=brws.find(x=>x.id===id);if(!b||b.ret)return;
   const it=inv.find(i=>i.id===b.iid);
+  const dec=isDecimalQtyItem(it);
+  document.getElementById('returnQtyOverlay')?.remove();
   const overlay=document.createElement('div');
   overlay.id='returnQtyOverlay';
   overlay.style.cssText='position:fixed;inset:0;background:rgba(43,32,22,0.72);z-index:3500;display:flex;align-items:center;justify-content:center;padding:16px';
@@ -13195,9 +13187,9 @@ function openReturnQtyModal(id){
       <div style="padding:18px 20px;display:flex;flex-direction:column;gap:14px">
         <div style="font-size:14px;color:#7a6650">借用數量：<b style="color:#2b2016">${b.qty}</b> ${it?it.u:''}</div>
         <div>
-          <label style="font-size:14px;color:#7a6650;letter-spacing:0.08em;display:block;margin-bottom:6px">實 際 歸 還 數 量（可輸入小數點後 1 位）</label>
-          <input id="rtQtyInput" type="number" value="${b.qty}" min="0.1" max="${b.qty}" step="0.1" style="width:100%;padding:8px 10px;border:1px solid #b39c6e;background:#f8f0dc;font-size:18px;color:#2b2016;text-align:center;font-family:'Space Mono','Noto Serif TC',serif">
-          <div style="font-size:12px;color:#9a8465;margin-top:5px">若實際歸還量少於借用量（例如已使用掉一部分），差額不會計回庫存。</div>
+          <label style="font-size:14px;color:#7a6650;letter-spacing:0.08em;display:block;margin-bottom:6px">實 際 歸 還 數 量${dec?'（可輸入小數點後 1 位）':''}</label>
+          <input id="rtQtyInput" type="number" value="${b.qty}" min="0" max="${b.qty}" step="${dec?0.1:1}" inputmode="${dec?'decimal':'numeric'}" style="width:100%;padding:8px 10px;border:1px solid #b39c6e;background:#f8f0dc;font-size:18px;color:#2b2016;text-align:center;font-family:'Space Mono','Noto Serif TC',serif" onkeydown="if(event.key==='Enter')confirmReturnQty(${id})">
+          <div style="font-size:12px;color:#9a8465;margin-top:5px">預設為全數歸還。若實際歸還量少於借用量（例如已使用掉一部分或遺失），請改填實際數量，差額不會計回庫存，並會記在異動紀錄。</div>
         </div>
         <div id="rtQtyErr" style="font-size:14px;color:#6b1f2a;display:none"></div>
         <div style="display:flex;gap:8px;justify-content:flex-end">
@@ -13207,24 +13199,42 @@ function openReturnQtyModal(id){
       </div>
     </div>`;
   document.body.appendChild(overlay);
+  setTimeout(()=>{const el=document.getElementById('rtQtyInput');if(el){el.focus();el.select();}},50);
 }
 function confirmReturnQty(id){
-  const b=brws.find(x=>x.id===id);if(!b)return;
+  const b=brws.find(x=>x.id===id);if(!b||b.ret)return;
   const it=inv.find(i=>i.id===b.iid);
+  const dec=isDecimalQtyItem(it);
   const err=document.getElementById('rtQtyErr');
-  let retQty=parseFloat(document.getElementById('rtQtyInput').value);
-  if(isNaN(retQty)||retQty<=0){ err.textContent='請輸入有效的歸還數量（大於 0）'; err.style.display='block'; return; }
-  retQty=Math.round(retQty*10)/10;
-  if(retQty>b.qty){ err.textContent=`歸還數量不可超過借用數量（${b.qty}）`; err.style.display='block'; return; }
-  const shortfall=Math.round((b.qty-retQty)*10)/10;
+  const fail=m=>{err.textContent=m;err.style.display='block';};
+  const rawVal=document.getElementById('rtQtyInput').value;
+  let retQty=parseFloat(rawVal);
+  if(rawVal===''||isNaN(retQty)||retQty<0){fail('請輸入有效的歸還數量（0 或以上）');return;}
+  if(!dec&&!Number.isInteger(retQty)){fail('此品項的數量只能是整數');return;}
+  retQty=roundQtyFor(it,retQty);
+  if(retQty>b.qty){fail(`歸還數量不可超過借用數量（${b.qty}）`);return;}
+  const shortfall=roundQtyFor(it,b.qty-retQty);
+  if(retQty===0&&!confirm(`歸還數量為 0，代表「${b.nm}」借出的 ${b.qty} 全數沒有歸還，不會計回庫存。\n確定要結案嗎？`))return;
+  const beforeQty=it?it.qty:null;
   b.ret=true;b.retD=tdy();b.retQty=retQty;
   if(it)it.qty=roundQtyFor(it,it.qty+retQty);
-  logs.push({type:'歸還',nm:b.nm,qty:retQty,user:b.user,operator:currentOperator(),
+  const retLog={type:'歸還',iid:b.iid,nm:b.nm,qty:retQty,borrowQty:b.qty,user:b.user,operator:currentOperator(),
     pur:(b.pur||'歸還')+(shortfall>0?`（借用 ${b.qty}，實際歸還 ${retQty}，差額 ${shortfall} 未計回庫存）`:''),
-    due:b.due||'',loc:it?ls(it.loc):'',date:tdy(),time:ntm()});
-  gasSave();
-  document.getElementById('returnQtyOverlay').remove();
+    before:`數量 ${it?beforeQty:'—'}`,after:`數量 ${it?it.qty:'—'}`,
+    due:b.due||'',loc:ls(it?it.loc:{}),date:tdy(),time:ntm()};
+  logs.push(retLog);
+  showSaving();
+  Promise.all([
+    gasAppendLog(retLog),
+    it?gasUpdateInv(it.id,it.qty):Promise.resolve(),
+    gasUpdateBrws(b.id,{ret:true,retD:b.retD,retQty:b.retQty})
+  ]).then(()=>showSaved()).catch(()=>showSaveErr());
+  document.getElementById('returnQtyOverlay')?.remove();
   (pgmap[window._curPage]||pgBorrow)();
+  const t=document.createElement('div');
+  t.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#2a6b5e;color:#fff;padding:10px 24px;font-size:15px;letter-spacing:0.08em;z-index:4000;border-radius:2px;font-family:\'Noto Serif TC\',serif;white-space:nowrap';
+  t.textContent='✓ 歸還完成：'+b.nm+' × '+retQty+(shortfall>0?'（借 '+b.qty+'）':'');
+  document.body.appendChild(t);setTimeout(()=>t.remove(),2500);
 }
 
 function pgScan(){ss=0;sd={item:null,op:'',qty:1,user:'',pur:'',due:''};step()}
@@ -14052,28 +14062,7 @@ function invDoOp(id, op){
 
 function doRetById(bid){
   const b=brws.find(x=>x.id===bid);if(!b||b.ret)return;
-  const it=inv.find(i=>i.id===b.iid);
-  if(it&&isDecimalQtyItem(it)){
-    openReturnQtyModal(bid);
-    return;
-  }
-  b.ret=true;b.retD=tdy();
-  if(it)it.qty+=b.qty;
-  const retLog={type:'歸還',iid:b.iid,nm:b.nm,qty:b.qty,user:b.user,operator:currentOperator(),pur:b.pur||'歸還',before:`數量 ${it?it.qty-b.qty:'—'}`,after:`數量 ${it?it.qty:'—'}`,due:b.due||'',loc:ls(it?it.loc:{}),date:tdy(),time:ntm()};
-  logs.push(retLog);
-  // 增量寫入
-  showSaving();
-  Promise.all([
-    gasAppendLog(retLog),
-    it?gasUpdateInv(it.id,it.qty):Promise.resolve(),
-    gasUpdateBrws(b.id,{ret:true,retD:b.retD})
-  ]).then(()=>showSaved()).catch(()=>showSaveErr());
-  pgInv();
-  // Flash toast
-  const t=document.createElement('div');
-  t.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#2a6b5e;color:#fff;padding:10px 24px;font-size:15px;letter-spacing:0.08em;z-index:4000;border-radius:2px;font-family:\'Noto Serif TC\',serif;white-space:nowrap';
-  t.textContent='✓ 歸還完成：'+b.nm+' × '+b.qty;
-  document.body.appendChild(t);setTimeout(()=>t.remove(),2500);
+  openReturnQtyModal(bid);
 }
 
 function showReturnPicker(activeBrws){
@@ -15167,7 +15156,7 @@ function pgRep(){
         <td style="color:#7a6650">${dateOnly||'—'}</td>
         <td><span class="b ${cls}">${l.type}</span></td>
         <td style="font-family:'Space Mono','Noto Serif TC',serif">${l.nm}</td>
-        <td style="font-variant-numeric:tabular-nums;text-align:right;padding-right:8px">${l.qty}</td>
+        <td style="font-variant-numeric:tabular-nums;text-align:right;padding-right:8px">${l.qty}${(l.type==='歸還'&&l.borrowQty!=null&&Number(l.borrowQty)!==Number(l.qty))?`<div style="font-size:12px;color:#8b4513;white-space:nowrap">借 ${l.borrowQty}</div>`:''}</td>
         <td>${l.user||'—'}${l.operator&&l.operator.trim()&&l.operator!==l.user?' <span style="font-size:12px;color:#7a6650">（'+l.operator+'操作）</span>':''}</td><td>${l.pur||'—'}</td>
         <td style="font-size:13px;line-height:1.45"><span style="color:#8b4513">${l.before||'—'}</span><br><span style="color:#2a6b5e">${l.after||'—'}</span></td>
         <td>${dueOnly||'—'}</td>
@@ -15214,7 +15203,7 @@ function printMovementReport(){
   const body=rows.length?rows.map((l,idx)=>{
     const stamp=[(l.date||'').slice(0,10),l.time||''].filter(Boolean).join(' ');
     const actor=l.operator&&l.operator!==l.user?`${l.user||'—'}（操作：${l.operator}）`:l.user||l.operator||'—';
-    return `<tr><td>${idx+1}</td><td>${printEsc(stamp||'—')}</td><td><b>${printEsc(l.type||'—')}</b></td><td>${printEsc(l.nm||'—')}</td><td class="num">${printEsc(l.qty??0)}</td><td>${printEsc(actor)}</td><td>${printEsc(l.pur||'—')}</td><td>${printEsc(l.before||'—')}</td><td>${printEsc(l.after||'—')}</td><td>${printEsc(l.loc||'—')}</td></tr>`;
+    return `<tr><td>${idx+1}</td><td>${printEsc(stamp||'—')}</td><td><b>${printEsc(l.type||'—')}</b></td><td>${printEsc(l.nm||'—')}</td><td class="num">${printEsc(l.qty??0)}${(l.type==='歸還'&&l.borrowQty!=null&&Number(l.borrowQty)!==Number(l.qty))?printEsc('（借 '+l.borrowQty+'）'):''}</td><td>${printEsc(actor)}</td><td>${printEsc(l.pur||'—')}</td><td>${printEsc(l.before||'—')}</td><td>${printEsc(l.after||'—')}</td><td>${printEsc(l.loc||'—')}</td></tr>`;
   }).join(''):`<tr><td colspan="10" class="empty">查 無 符 合 紀 錄</td></tr>`;
   w.document.write(`<!DOCTYPE html><html lang="zh-TW"><head><meta charset="UTF-8"><title>異動紀錄｜${printEsc(itemFilter)}</title><link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet"><style>
     /* Style note: 稽核報表沿用平安家園紙本手帳的米白、酒紅與金色，採 A4 橫式並優先確保欄位可追溯與可閱讀。 */
