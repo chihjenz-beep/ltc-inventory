@@ -11,7 +11,6 @@
 <style>
 :root{--bg:#fff8ef;--card:#ffffff;--row2:#fff6ea;--head:#ffe3c4;--ink:#4a3728;--soft:#8a7058;--orange:#f08a4b;--orange2:#d9692b;--qty:#c2570c;--green:#5a9b7c;--green2:#2f6b4a;--mint:#e4f3ea;--yellow:#ffe38a;--red:#d9534f;--rule:#f1dcc3;--rule2:#f7e8d5}
 html{font-size:17px}
-html[data-mode="tv"]{font-size:calc(12px + .8vw)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;display:flex;flex-direction:column;overflow:hidden}
@@ -59,7 +58,7 @@ html[data-mode="tv"] .tools{display:none}
 
 /* ───── 表格 ───── */
 .board{flex:1;overflow:auto;position:relative;-webkit-overflow-scrolling:touch;margin:.8rem 1rem;background:var(--card);border:1px solid var(--rule);border-radius:1.1rem;box-shadow:0 .2rem .9rem rgba(160,100,50,.1);scrollbar-color:#e8c9a3 transparent}
-html[data-mode="tv"] .board{scrollbar-width:none;margin:.6rem .8rem}
+html[data-mode="tv"] .board{scrollbar-width:none}
 html[data-mode="tv"] .board::-webkit-scrollbar{display:none}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
 thead th{position:sticky;top:0;z-index:2;background:var(--head);color:#6b3f17;border:0;border-bottom:2px solid #f3c99a;padding:.75rem .7rem;font-size:1rem;font-weight:700;text-align:left;letter-spacing:.1em}
