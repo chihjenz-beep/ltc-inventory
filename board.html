@@ -110,9 +110,116 @@ tr.flash td.qty{animation:flashrow 9s ease-out,pop .9s ease-out 2}
   .right{align-items:flex-start;width:100%}.status{justify-content:flex-start}
   .ticker .txt{font-size:1rem}.ticker .meta{display:none}
   td,thead th{padding:.5rem .4rem;font-size:.88rem}td.qty{padding-right:.5rem}
-  col.c3{width:0}th:nth-child(3),td:nth-child(3){display:none}
+  col.c3{display:none}th:nth-child(3),td:nth-child(3){display:none}
+}
+
+/* ───── 手機最佳化 ───── */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{height:100dvh}
+.board{min-height:7rem}
+
+/* 直立手機 */
+@media (max-width:760px){
+  html{font-size:15px}
+  .top{padding:.7rem .9rem .6rem;gap:.5rem;border-radius:0 0 1.2rem 1.2rem}
+  .org{font-size:.7rem;letter-spacing:.08em}
+  h1{font-size:1.3rem}
+  h1 svg{width:1.3rem;height:1.3rem}
+  .right{gap:.4rem}
+  .status{gap:.6rem;font-size:.8rem}
+  .pill{padding:.1rem .6rem}
+  .modes button{font-size:.85rem;padding:.2rem .8rem}
+  #clock{font-size:.9rem}
+  .ticker{margin:.5rem .6rem 0;padding:.45rem .8rem;gap:.6rem;min-height:2.4rem}
+  .ticker .lab{font-size:.7rem;padding:.05rem .55rem}
+  .ticker .txt{font-size:.95rem;line-height:1.35}
+  .tools{margin:.5rem .6rem 0;padding:.4rem .6rem;gap:.5rem}
+  .tools input,.tools select{font-size:.9rem;padding:.3rem .7rem}
+  .tools input{flex:1 1 9rem;max-width:none}
+  .tools .cnt{width:100%;margin:0;font-size:.8rem}
+  .board{margin:.5rem .6rem}
+  td{padding:.45rem .4rem;font-size:.9rem;line-height:1.35}
+  thead th{padding:.5rem .4rem;font-size:.85rem;letter-spacing:.04em}
+  td.qty{font-size:1.2em;padding-right:.6rem}
+  .nat{padding:.02rem .5rem;font-size:.78rem}
+  .sysw{display:none}
+  .modes{flex-wrap:wrap}
+  col.c1{width:9%}col.c2{width:34%}col.c3{display:none}col.c4{width:15%}col.c5{width:13%}col.c6{width:8%}col.c7{width:21%}
+  .foot{padding:0 .9rem .5rem;font-size:.72rem}
+}
+
+/* 橫放手機（畫面高度很矮）：抬頭縮成一行，把空間留給表格 */
+@media (max-height:560px){
+  html{font-size:14px}
+  .top{flex-wrap:nowrap;align-items:center;padding:.4rem .9rem;border-radius:0 0 .8rem .8rem}
+  .org{display:none}
+  h1{font-size:1.15rem;margin:0}
+  h1 svg{width:1.1rem;height:1.1rem}
+  .right{flex-direction:row;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.3rem .7rem;width:auto}
+  .status{gap:.6rem;font-size:.78rem}
+  .pill{padding:.05rem .55rem}
+  .modes button{font-size:.8rem;padding:.1rem .7rem;border-width:1.5px}
+  #clock{font-size:.85rem}
+  .ticker{margin:.35rem .6rem 0;padding:.25rem .8rem;min-height:1.9rem;gap:.6rem}
+  .ticker .lab{font-size:.68rem;padding:0 .5rem}
+  .ticker .txt{font-size:.95rem;line-height:1.3}
+  .ticker .meta{display:none}
+  .tools{margin:.35rem .6rem 0;padding:.25rem .6rem;gap:.5rem}
+  .tools input,.tools select{font-size:.85rem;padding:.2rem .7rem}
+  .board{margin:.35rem .6rem}
+  td{padding:.3rem .5rem;font-size:.88rem;line-height:1.3}
+  thead th{padding:.35rem .5rem;font-size:.85rem}
+  td.qty{font-size:1.15em;padding-right:.7rem}
+  .foot{justify-content:flex-end;padding:0 .8rem .2rem;font-size:.7rem}
+  .foot span{display:none}
 }
 @media (prefers-reduced-motion:reduce){tr.flash td,.ticker.new,.pill.on .dot{animation:none}}
+
+/* ───── 手機橫放／矮螢幕：把空間讓給表格 ───── */
+.board{min-height:5rem}
+@media (max-height:560px){
+  .org{display:none}
+  .top{padding:.45rem 1rem;flex-wrap:wrap;align-items:center;gap:.2rem .8rem}
+  h1{font-size:1.2rem;margin:0}
+  h1 svg{width:1.2rem;height:1.2rem}
+  .right{flex-direction:row;align-items:center;gap:.4rem .7rem;flex-wrap:wrap}
+  .status{gap:.6rem;font-size:.8rem;flex-wrap:nowrap}
+  #clock{display:none}
+  .pill{padding:.05rem .6rem}
+  .modes button{font-size:.82rem;padding:.12rem .7rem;border-width:1.5px}
+  .ticker{padding:.3rem .9rem;min-height:0;gap:.6rem}
+  .ticker .txt{font-size:1rem;line-height:1.35}
+  .ticker .lab{font-size:.72rem;padding:.04rem .6rem}
+  .tools{padding:.3rem .8rem}
+  .tools input,.tools select{padding:.2rem .6rem;font-size:.85rem}
+  thead th{padding:.4rem .5rem;font-size:.9rem}
+  td{padding:.32rem .5rem;font-size:.95rem;line-height:1.35}
+  td.qty{font-size:1.2em}
+  .foot{padding:0 1rem .2rem;font-size:.7rem}
+  .banner{padding:.3rem 1rem;font-size:.85rem}
+}
+@media (max-height:420px){
+  .foot span{display:none}
+  .foot{justify-content:flex-end}
+}
+@media (max-width:760px){
+  .top{padding-top:.8rem;padding-bottom:.6rem}
+  .org{font-size:.72rem;letter-spacing:.06em}
+  .ticker{padding-top:.45rem;padding-bottom:.45rem}
+}
+
+@media (max-height:560px){
+  .top{border-radius:0 0 .9rem .9rem}
+  .ticker{margin:.4rem .7rem 0;border-radius:.7rem}
+  .tools{margin:.4rem .7rem 0}
+  .board{margin:.4rem .7rem}
+  html[data-mode="tv"] .board{margin:.4rem .7rem}
+}
+@media (max-width:760px){
+  .ticker{margin:.6rem .6rem 0}
+  .tools{margin:.5rem .6rem 0}
+  .board{margin:.6rem .6rem}
+}
 </style>
 </head>
 <body>
@@ -153,7 +260,7 @@ tr.flash td.qty{animation:flashrow 9s ease-out,pop .9s ease-out 2}
 <main class="board" id="scroller">
   <table>
     <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"><col class="c7"></colgroup>
-    <thead><tr><th class="c">序</th><th>品項</th><th>類別</th><th>性質</th><th style="text-align:right;padding-right:1.1rem">系統數量</th><th>單位</th><th>儲存位置</th></tr></thead>
+    <thead><tr><th class="c">序</th><th>品項</th><th>類別</th><th>性質</th><th style="text-align:right;padding-right:1.1rem"><span class="sysw">系統</span>數量</th><th>單位</th><th>儲存位置</th></tr></thead>
     <tbody id="tbody"></tbody>
   </table>
   <div id="empty" class="empty" hidden>沒有符合的品項</div>
@@ -329,6 +436,28 @@ setInterval(()=>{const n=Math.min(recent.length,5);if(n>1){tkIdx=(tkIdx+1)%n;sho
 /* ───────── 即時資料 ───────── */
 let started=false, pendingKey=null;
 function showBanner(msg){const b=$('banner');b.textContent=msg;b.style.display='block';}
+function onErrFor(label){
+  return e=>{
+    const code=(e&&(e.code||e.message))||'未知錯誤';
+    console.warn('看板讀取失敗：'+label,e);
+    showBanner('讀取「'+label+'」失敗（'+code+'）。系統會自動重試，若一直失敗請聯繫管理員。');
+    scheduleRetry();
+  };
+}
+// 連線被資料庫取消或中斷時，20 秒後自動重新載入；10 分鐘內最多自動重新載入 3 次，避免無限重試
+let retryTimer=null;
+function scheduleRetry(){
+  if(retryTimer)return;
+  retryTimer=setTimeout(()=>{
+    retryTimer=null;
+    let n=0,t0=0;
+    try{n=Number(sessionStorage.getItem('board_retry'))||0;t0=Number(sessionStorage.getItem('board_retry_t'))||0;}catch(e){}
+    if(!t0||Date.now()-t0>600000){n=0;t0=Date.now();}
+    if(n>=3)return;
+    try{sessionStorage.setItem('board_retry',String(n+1));sessionStorage.setItem('board_retry_t',String(t0));}catch(e){}
+    location.reload();
+  },20000);
+}
 function start(){
   if(started)return;started=true;
   db.ref('.info/connected').on('value',s=>{
@@ -336,7 +465,8 @@ function start(){
     $('conn').className='pill '+(on?'on':'off');
     $('connTxt').textContent=on?'即時連線中':'連線中斷，重新連線中…';
   });
-  const onErr=e=>{console.warn(e);showBanner('讀取資料被拒絕：請確認看板帳號已開通，且資料庫規則是最新版本。');};
+  const onErr=onErrFor('品項');
+  const onLogErr=onErrFor('異動紀錄');
 
   const inv=db.ref('inv');
   inv.on('child_added',s=>{
@@ -358,7 +488,7 @@ function start(){
     const id=Number(s.key);
     if(items.delete(id)){touch();render();}
   },onErr);
-  inv.once('value').then(()=>{ready=true;render();}).catch(onErr);
+  inv.once('value').then(()=>{ready=true;render();try{sessionStorage.removeItem('board_retry');sessionStorage.removeItem('board_retry_t');}catch(e){}}).catch(onErr);
 
   const logs=db.ref('logs').limitToLast(30);
   let logsReady=false;
@@ -366,8 +496,8 @@ function start(){
     const l=s.val();
     if(!l||l.type==='登入'||l.type==='登出')return;
     pushRecent(fmtLog(l),logsReady);
-  },onErr);
-  db.ref('logs').limitToLast(30).once('value').then(()=>{logsReady=true;showTicker(false);}).catch(onErr);
+  },onLogErr);
+  db.ref('logs').limitToLast(30).once('value').then(()=>{logsReady=true;showTicker(false);}).catch(onLogErr);
 }
 
 /* ───────── 模式切換與輪播 ───────── */
@@ -388,6 +518,7 @@ window.addEventListener('hashchange',()=>{
     if(!auth.currentUser)autoLogin(h.k);
   }else if(h.m){setMode(h.m);}
 });
+if(!document.documentElement.requestFullscreen)$('fs').style.display='none';   // 不支援全螢幕的瀏覽器（例如 iPhone）就不顯示按鈕
 $('fs').addEventListener('click',()=>{
   const d=document;
   if(d.fullscreenElement){d.exitFullscreen&&d.exitFullscreen();}
